@@ -54,3 +54,15 @@ test('native POST confirms actual write, escapes titles, and retry never duplica
  const again=s.context.doPost({parameter:{payload}});assert.match(again.html,/Дубликат не создан/);assert.equal(s.writes(),1);
  const bad=s.context.doPost({parameter:{payload:'not-json'}});assert.match(bad.html,/Изменения не подтверждены/);assert.equal(s.writes(),1);
 });
+
+test('same title and time never silently reuse a different participant group',()=>{
+ const s=setup();assert.equal(s.context.addDepartmentEvent(event,id).ok,true);
+ const second='33333333-3333-4333-8333-333333333333';const result=s.context.addDepartmentEvent({...event,people:[{id:'ПРВ'}]},second);assert.equal(result.ok,true);assert.notEqual(result.duplicate,true);assert.equal(s.writes(),2);assert.equal(s.data[3][1],'ПРВ');
+ const repeat=s.context.addDepartmentEvent({...event,people:[{id:'ПРВ'}]},'44444444-4444-4444-8444-444444444444');assert.equal(repeat.duplicate,true);assert.equal(s.writes(),2);
+});
+
+test('successful native responses carry only receipt ID and publication phase on return',()=>{
+ const s=setup();s.context.HtmlService={createHtmlOutput:html=>({html,setTitle(){return this},addMetaTag(){return this}})};
+ const result=s.context.doPost({parameter:{payload:JSON.stringify({event,requestId:id})}});assert.match(result.html,new RegExp('#savedRequest='+id+'&publication=unconfigured'));assert.doesNotMatch(result.html,/#savedRequest=[^" ]*people/);
+ const failed=s.context.doPost({parameter:{payload:'bad'}});assert.doesNotMatch(failed.html,/#savedRequest=/);
+});

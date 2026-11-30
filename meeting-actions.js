@@ -23,6 +23,11 @@
   const people=(v.people||[]).map(p=>p.id),found=rows.filter(r=>String(r.type||'').trim().toLowerCase()===String(v.title).trim().toLowerCase()&&r.start===v.date&&(r.end||r.start)===(v.endDate||v.date)&&String(r.basis||'').trim()===v.time);
   return people.length?people.every(id=>found.some(r=>r.personId===id)):found.some(r=>!r.personId);
  }
+ function confirmReceipt(drafts,hash,now){
+  const match=String(hash||'').match(/^#savedRequest=([a-f0-9-]{36})&publication=(queued|failed|unconfigured)$/i);
+  if(!match)return drafts;
+  return drafts.map(d=>d.requestId===match[1]?{...d,confirmedAt:d.confirmedAt||now,publicationPhase:match[2]}:d);
+ }
  function migrateLegacy(source,isMeeting,newId){
   const store=copy(source),ops=Array.isArray(store.operations)?store.operations:[],meeting=op=>op.collection==='events'&&(isMeeting(op.before||{})||isMeeting(op.after||{}));
   const old=ops.filter(meeting),awaiting=store.awaitingPublished||[],stalePointer=!ops.length&&!!store.requestId;
@@ -33,5 +38,5 @@
   if(!store.operations.length){store.requestId=null;store.autoPaused=false;store.autoPull=false}
   return {changed:true,store,requests};
  }
- return {fields,record,planEdit,operations,edit,cancel,isPublished,migrateLegacy};
+ return {fields,record,planEdit,operations,edit,cancel,isPublished,migrateLegacy,confirmReceipt};
 });

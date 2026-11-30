@@ -16,7 +16,7 @@
  const status=(t,showOutside=false)=>{$('cardStatus').textContent=t;if(showOutside){notice.textContent=t;notice.hidden=false}if(modal.classList.contains('open'))$('cardStatus').scrollIntoView({block:'nearest'})};
  const retry=document.createElement('button');retry.id='eventRetrySync';retry.type='button';retry.textContent='Повторить проверку';retry.hidden=true;notice.after(retry);retry.onclick=()=>window.retryDepartmentSync?.();
  const accept=document.createElement('button');accept.id='eventAcceptShared';accept.type='button';accept.textContent='Принять общую версию';accept.hidden=true;retry.after(accept);accept.onclick=()=>window.acceptDepartmentVersion?.();
- window.addEventListener('department-sync-state',e=>{if(e.detail.active||!notice.hidden){notice.textContent=e.detail.message;notice.hidden=false};retry.hidden=!e.detail.retry;accept.hidden=!e.detail.conflict;retry.textContent=e.detail.conflict?'Проверить свежие данные':'Повторить проверку'});
+ window.addEventListener('department-sync-state',e=>{if(deliveryDrafts().length){showDeliveryNotice();return}if(e.detail.active||!notice.hidden){notice.textContent=e.detail.message;notice.hidden=false};retry.hidden=!e.detail.retry;accept.hidden=!e.detail.conflict;retry.textContent=e.detail.conflict?'Проверить свежие данные':'Повторить проверку'});
  const publicationHint='По расписанию: проверки каждые 5 минут круглосуточно, включая выходные. Запуск может задерживаться. Повторно добавлять мероприятие не нужно.';
  function setBusy(active){$('cardForm').querySelectorAll('input,select,textarea,button').forEach(x=>x.disabled=false)}
  const endpoint=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(WRITE_URL);
@@ -104,10 +104,18 @@
   catch(_){$('cardCopyText').focus();$('cardCopyText').select();status('Скопируйте выделенный текст для рабочего чата. В Google Sheets пока ничего не записано.')}
  };
  const draftsPanel=document.createElement('details');draftsPanel.id='cardDrafts';$('cardForm').before(draftsPanel);
+ function deliveryDrafts(){try{return JSON.parse(localStorage.getItem('departmentUnconfirmedEventsV1')||'[]')}catch(_){return []}}
+ function showDeliveryNotice(){
+  const drafts=deliveryDrafts();if(!drafts.length)return;
+  const confirmed=drafts.filter(d=>d.confirmedAt),unconfirmed=drafts.length-confirmed.length;
+  notice.textContent=(confirmed.length?'Сохранено в Google-таблице: '+confirmed.length+'. Ожидается обновление общего календаря. ':'')+(unconfirmed?'Ожидают подтверждения: '+unconfirmed+'. Проверьте отправку в карточке. ':'')+(confirmed.some(d=>d.publicationPhase!=='queued')?'Немедленная публикация не запустилась; запись сохранена, ожидаем плановую синхронизацию. ':'')+'Повторно создавать мероприятие не нужно. Обновление проверяется автоматически.';
+  notice.hidden=false;retry.hidden=false;retry.textContent='Проверить обновление';accept.hidden=true;
+ }
  function renderUnconfirmedDrafts(){
   draftsPanel.replaceChildren();let drafts=[];try{drafts=JSON.parse(localStorage.getItem('departmentUnconfirmedEventsV1')||'[]')}catch(_){}draftsPanel.hidden=!drafts.length;
-  const heading=document.createElement('summary');heading.textContent='Неподтверждённые черновики ('+drafts.length+')';draftsPanel.append(heading);
-  for(const d of drafts){const text=document.createElement('p');text.textContent=(d.action==='cancel'?'Удаление: ':d.action==='edit'?'Изменение: ':'')+(d.event?.title||d.label||'Мероприятие')+' · '+(d.event?.date||d.operations?.[0]?.after?.start||'')+' '+(d.event?.time||d.operations?.[0]?.after?.basis||'');const button=document.createElement('button');button.type='button';button.textContent='Отправить через страницу подтверждения';button.onclick=()=>sendRequest(d);draftsPanel.append(text,button)}
+  const heading=document.createElement('summary');heading.textContent='Состояние отправок ('+drafts.length+')';draftsPanel.append(heading);
+  for(const d of drafts){const text=document.createElement('p');text.textContent=(d.confirmedAt?'Сохранено, ожидается публикация. ':'Ответ ещё не подтверждён. ')+(d.action==='cancel'?'Удаление: ':d.action==='edit'?'Изменение: ':'')+(d.event?.title||d.label||'Мероприятие')+' · '+(d.event?.date||d.operations?.[0]?.after?.start||'')+' '+(d.event?.time||d.operations?.[0]?.after?.basis||'');const button=document.createElement('button');button.type='button';button.textContent=d.confirmedAt?'Проверить обновление':'Отправить через страницу подтверждения';button.onclick=()=>d.confirmedAt?window.retryDepartmentSync?.():sendRequest(d);draftsPanel.append(text,button)}
+  showDeliveryNotice();
  }
  function disconnectPending(){pending=null;setBusy(false)}
  function archivePending(){
@@ -125,13 +133,14 @@
  }
  // Reload never turns an unconfirmed request into a permanent form lock.
  try{const saved=JSON.parse(localStorage.getItem('departmentPendingEventV1'));if((saved?.event||saved?.operations)&&/^[a-f0-9-]{36}$/i.test(saved.requestId||'')){pending=saved;archivePending()}}catch(_){}
+ try{const drafts=deliveryDrafts(),next=MeetingActions.confirmReceipt(drafts,window.location?.hash,Date.now());if(next!==drafts){localStorage.setItem('departmentUnconfirmedEventsV1',JSON.stringify(next));window.history?.replaceState(null,'',window.location.pathname+window.location.search)}renderUnconfirmedDrafts()}catch(_){}
  setBusy(false);
  window.addEventListener('pageshow',()=>{if(pending)archivePending();setBusy(false)});
  window.addEventListener('department-published-snapshot',e=>{
   const rows=e.detail?.events;if(!Array.isArray(rows))return;
   const published=d=>MeetingActions.isPublished(d,rows);
   if(pending&&published(pending)){localStorage.removeItem('departmentPendingEventV1');disconnectPending();status('Запись уже опубликована в общем календаре. Можно создать новое мероприятие.',true)}
-  try{const drafts=JSON.parse(localStorage.getItem('departmentUnconfirmedEventsV1')||'[]');localStorage.setItem('departmentUnconfirmedEventsV1',JSON.stringify(drafts.filter(d=>!published(d))));renderUnconfirmedDrafts()}catch(_){}
+  try{const drafts=deliveryDrafts(),remaining=drafts.filter(d=>!published(d));localStorage.setItem('departmentUnconfirmedEventsV1',JSON.stringify(remaining));renderUnconfirmedDrafts();if(drafts.length&&!remaining.length){notice.textContent='Изменения опубликованы в общем календаре. Все отправки подтверждены.';notice.hidden=false;retry.hidden=true;accept.hidden=true}}catch(_){}
  });
  $('cardForm').onsubmit=e=>{
   e.preventDefault();if(!endpoint||pending)return;

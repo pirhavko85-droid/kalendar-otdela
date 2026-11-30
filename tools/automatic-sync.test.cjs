@@ -130,3 +130,19 @@ test('legacy unknown meeting queue no longer blocks native delete or fresh reads
  assert.equal(s.store().operations.length,0);assert.equal(s.store().requestId,null);assert.ok(s.storage.get('departmentLegacyMeetingBackupV2'));
  assert.equal(await s.c.syncEncrypted(),true);vm.runInContext(fs.readFileSync('event-card.js','utf8'),s.c);s.c.meetingRowsForRemoval=()=>[row];assert.equal(s.c.window.removeDepartmentMeeting('E','P',()=>{}),true);assert.equal(s.posts[0].payload.action,'cancel');assert.equal(s.posts[0].payload.operations[0].after.status,'Отменена');assert.equal(s.c.db.events[0].status,'План');assert.equal(s.store().operations.length,0);
 });
+
+test('receipt shows confirmed waiting status and never offers a second write',()=>{
+ const requestId='aaaaaaaa-1111-4111-8111-111111111111',request={event:{title:'Проверка доставки',date:'2026-11-30',time:'09:00',people:[{id:'P'}]},requestId};
+ const s=setup({departmentUnconfirmedEventsV1:JSON.stringify([request])});s.c.window.location={hash:'#savedRequest='+requestId+'&publication=queued',pathname:'/',search:''};let removed=false;s.c.window.history={replaceState(){removed=true}};
+ vm.runInContext(fs.readFileSync('event-card.js','utf8'),s.c);
+ const saved=JSON.parse(s.storage.get('departmentUnconfirmedEventsV1'))[0];assert.ok(saved.confirmedAt);assert.equal(removed,true);assert.match(s.created.find(e=>e.id==='eventSaveNotice').textContent,/Сохранено в Google/);
+ s.created.findLast(e=>e.textContent==='Проверить обновление').click();assert.equal(s.posts.length,0);
+ s.windowListeners['department-sync-state']({detail:{active:true,message:'Нет локальных изменений'}});assert.match(s.created.find(e=>e.id==='eventSaveNotice').textContent,/Сохранено в Google/);
+ s.windowListeners['department-published-snapshot']({detail:{events:[{type:'Проверка доставки',start:'2026-11-30',end:'2026-11-30',basis:'09:00',personId:'P'}]}});assert.equal(JSON.parse(s.storage.get('departmentUnconfirmedEventsV1')).length,0);assert.match(s.created.find(e=>e.id==='eventSaveNotice').textContent,/опубликованы/);
+});
+
+test('unconfigured publication is disclosed and malformed receipts do not acknowledge drafts',()=>{
+ const M=require('../meeting-actions.js'),request={requestId:'aaaaaaaa-1111-4111-8111-111111111111',event:{title:'x'}};
+ assert.equal(M.confirmReceipt([request],'#savedRequest=bad&publication=queued',1)[0].confirmedAt,undefined);
+ const s=setup({departmentUnconfirmedEventsV1:JSON.stringify([request])});s.c.window.location={hash:'#savedRequest='+request.requestId+'&publication=failed',pathname:'/',search:''};vm.runInContext(fs.readFileSync('event-card.js','utf8'),s.c);assert.match(s.created.find(e=>e.id==='eventSaveNotice').textContent,/не запустилась/);assert.equal(s.posts.length,0);
+});

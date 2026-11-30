@@ -66,7 +66,7 @@ let previous=clone(db),pulling=false,lastPullAt=0,busy=false,unknown=!!store.req
  const saveOriginal=save;
  save=function(){if(busy||pulling||unknown){db=clone(previous);alert('Дождитесь подтверждения отправки изменений.');return}if(capture())saveOriginal();else{localStorage.setItem(KEY,JSON.stringify(db));renderAll()}};
  const syncOriginal=syncEncrypted;
- function waitingPublication(){return !!(store.awaitingPublished?.length||store.receipts?.length)}
+ function waitingPublication(){let meetings=false;try{meetings=JSON.parse(localStorage.getItem('departmentUnconfirmedEventsV1')||'[]').length>0}catch(_){}return !!(store.awaitingPublished?.length||store.receipts?.length||meetings)}
  syncEncrypted=async function(){
   if(busy||pulling||unknown||(store.operations.length&&!store.autoPaused))return false;
   pulling=true;update();let published=null;

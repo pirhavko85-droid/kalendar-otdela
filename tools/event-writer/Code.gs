@@ -30,7 +30,11 @@ function addDepartmentEvent(input,requestId){
    if(old.length){if(old.length!==Math.max(1,event.people.length)||old.some(r=>!r[3]||!r[4]||!r[8]))throw new Error('Обнаружена незавершённая прежняя запись. Сообщите Роману; мероприятие ещё не сохранено.');return {ok:true,duplicate:true,ids:old.map(r=>r[0]),publication:requestPublication_(requestId)};}
    const displayDate=event.date.split('-').reverse().join('.');
    const existing=all.filter(r=>r[3].trim().toLowerCase()===event.title.toLowerCase()&&r[4]===displayDate&&(r[5]||r[4])===event.endDate.split('-').reverse().join('.')&&r[8]===event.time&&r[7]!=='Отменена');
-   if(existing.length)return {ok:true,duplicate:true,ids:existing.map(r=>r[0]),publication:requestPublication_(requestId)};
+   const expectedPeople=event.people.length?event.people:[''];
+   for(const group of new Set(existing.map(r=>r[14]||r[0]))){
+    const sameGroup=existing.filter(r=>(r[14]||r[0])===group);
+    if(sameGroup.length===expectedPeople.length&&sameGroup.every(r=>expectedPeople.includes(r[1])))return {ok:true,duplicate:true,ids:sameGroup.map(r=>r[0]),publication:requestPublication_(requestId)};
+   }
    const roster=book.getSheetByName('Сотрудники').getDataRange().getDisplayValues();
    const names={};roster.slice(1).filter(r=>r[0]).forEach(r=>{names[r[0]]=r[2]||r[1]});
    if(event.people.some(id=>!Object.prototype.hasOwnProperty.call(names,id)))throw new Error('Состав сотрудников изменился. Обновите дашборд.');
@@ -63,10 +67,10 @@ function addDepartmentEvent(input,requestId){
 }
 // Native top-level form submission: no iframe handshake or third-party storage.
 function doPost(e){
- let result,event,action='add';
+ let result,event,action='add',requestId='';
  try{
   const raw=String(e&&e.parameter&&e.parameter.payload||'');if(!raw||raw.length>120000)throw new Error('Некорректная карточка. Вернитесь в календарь и проверьте поля.');
-  const request=JSON.parse(raw);action=request.action||'add';event=request.event||{title:request.label||'Мероприятие'};
+  const request=JSON.parse(raw);requestId=request.requestId;action=request.action||'add';event=request.event||{title:request.label||'Мероприятие'};
   if(action==='add')result=addDepartmentEvent(request.event,request.requestId);
   else if(action==='edit'||action==='cancel'){
    if(!Array.isArray(request.operations)||!request.operations.length||request.operations.length>100||request.operations.some(op=>op.collection!=='events'||!op.after||LeaveAccounting.isLeave(op.after)||LeaveAccounting.isLeave(op.before||{})||(action==='cancel'&&(!op.before||op.after.status!=='Отменена'))))throw new Error('Некорректная операция с мероприятием.');
@@ -75,9 +79,10 @@ function doPost(e){
  }catch(error){result={ok:false,message:error.message||'Не удалось обработать карточку.'}}
  const escape=value=>String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const title=result.ok?(action==='cancel'?'Мероприятие удалено из календаря':action==='edit'?'Изменения сохранены в общей таблице':'Запись сохранена в общей таблице'):'Изменения не подтверждены';
+ const receipt=result.ok&&/^[a-f0-9-]{36}$/i.test(requestId||'')?'#savedRequest='+requestId+'&publication='+(['queued','failed','unconfigured'].includes(result.publication?.phase)?result.publication.phase:'failed'):'';
  const message=result.ok?(action==='cancel'?'Мероприятие отменено для всех участников. В таблице сохранена история для восстановления.':action==='edit'?'Название, даты и участники обновлены в общей таблице.':result.duplicate?'Такая запись уже сохранена. Дубликат не создан.':'Мероприятие добавлено для всех участников отдела.'):(result.message||'Повторите отправку из сохранённого черновика.');
  const html='<!doctype html><html lang="ru"><head><base target="_top"><style>body{font:17px Arial;background:#f5f7fb;color:#172534;margin:0;padding:24px;line-height:1.5}main{max-width:640px;margin:20px auto;padding:24px;background:white;border:1px solid #dde3eb;border-radius:16px}h1{font-size:24px}a{display:inline-block;background:#2c6cec;color:white;padding:12px 18px;border-radius:10px;text-decoration:none}</style></head><body><main><h1>'+title+'</h1><p>'+escape(event&&event.title)+'</p><p>'+escape(message)+'</p>'+(result.ok?'<p>Результат подтверждён Google Sheets. Публикация дашборда обновляется автоматически; она может занять несколько минут.</p>':'<p>Карточка остаётся в неподтверждённых черновиках на устройстве.</p>')+'<a href="'+EVENT_ORIGIN+'/kalendar-otdela/">Вернуться в календарь отдела</a><p>Можно также закрыть эту вкладку и вернуться к дашборду.</p></main></body></html>';
- return HtmlService.createHtmlOutput(html).setTitle(title).addMetaTag('viewport','width=device-width, initial-scale=1');
+ return HtmlService.createHtmlOutput(html.replace('href="'+EVENT_ORIGIN+'/kalendar-otdela/"','href="'+EVENT_ORIGIN+'/kalendar-otdela/'+receipt+'"')).setTitle(title).addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 
 function doGet(e){
