@@ -348,14 +348,13 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 </style>
 </head>
 <body>
-<header><h1>Календарь отдела</h1><span class="badge">Снимок Google Sheets • v1.11.56</span></header>
+<header><h1>Календарь отдела</h1><span class="badge">Снимок Google Sheets • v1.11.57</span></header>
 <div class="layout">
 <nav id="nav">
 <button data-page="data">Импорт / экспорт</button>
 <button data-page="today" class="active">Сегодня / Кто где</button>
 <button data-page="calendar">Календарь</button>
 <button data-page="events">Мероприятия</button>
-<button data-page="exits">Переработка</button>
 <button data-page="leave">Отпуска</button>
 <button data-page="duty">Наряды</button>
 <button data-page="trips">Командировки</button>
@@ -370,7 +369,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 <section id="today" class="section active"><h2>Сегодня</h2><div id="todayMetrics" class="grid today-metrics"></div><h3>Кто где сегодня</h3><div id="todayEvents"></div><h3>Актуальные задачи</h3><div id="todayTasks"></div></section>
 <section id="calendar" class="section"><div class="toolbar calendar-toolbar"><button id="prevMonth" aria-label="Предыдущая неделя">←</button><strong id="monthTitle"></strong><button id="nextMonth" aria-label="Следующая неделя">→</button><button id="calendarTodayBtn">Сегодня</button></div><div id="calendarGrid" class="calendar"></div></section>
 <section id="events" class="section"><div class="events-head"><h2>Мероприятия</h2><div class="toolbar"><button class="primary" onclick="openEventCard()">+ Мероприятие</button></div></div><div class="events-search"><input id="eventSearch" placeholder="Поиск по мероприятиям"></div><select id="eventEmployeeFilter" hidden><option value="">Все сотрудники</option></select><select id="eventTypeFilter" hidden><option value="">Все типы</option></select><select id="eventStatusFilter" hidden><option value="">Все статусы</option></select><div id="eventsTable"></div></section>
-<section id="exits" class="section"><h2>Переработка</h2><p class="muted">Выходы в выходные/праздничные дни, во время больничного и во время отпуска.</p><div id="exitsSummary" class="grid exits-summary"></div><p class="exits-units">Чел.-день — один день переработки одного сотрудника. «Вых.» — количество отдельных выходов сотрудников, а не людей. Учтены фактические выходы за текущий год.</p><div id="exitsPeople" class="exit-people-overall"></div><details class="exit-history-toggle"><summary><span>История переработок</span><span class="muted">Показать</span></summary><div id="exitsMonthly" class="exits-monthly"></div></details><div id="exitsTable" style="display:none"></div></section>
+
 <section id="leave" class="section"><div class="leave-head"><h2>Отпуска</h2><select id="leaveYearSelect" aria-label="Год отпусков"><option value="2026">2026</option><option value="2027" selected>2027</option></select></div>
 <div class="legend"><span><i style="background:#f5a3a3"></i>Отпуск ВБД</span><span><i style="background:#a9ddb9"></i>Летний отпуск</span><span><i style="background:#ffe49a"></i>Основной отпуск</span><span><i style="background:#a9c9f5"></i>Семейные обстоятельства</span><span><i style="background:#63a8f5"></i>Дорога / доп. день ФГГС</span></div>
 <div id="leaveChart"></div>
@@ -403,7 +402,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 <script src="leave-accounting.js"></script>
 <script src="leave-extension.js"></script>
 <script>
-const APP_VERSION='1.11.56';
+const APP_VERSION='1.11.57';
 const EVENT_TYPES=['Наряд','Выход в выходной/праздничный день','Выход на больничном','Выход в отпуске','Командировка','Болен','Больна','Болезнь по уходу за ребёнком','Отгул','Основной отпуск','Летний отпуск','Отпуск ВБД','Дополнительный отпуск','Отпуск по семейным обстоятельствам','Зачёт по ФП','Другое'];
 const EVENT_STATUSES=['План','Факт','Продолжается','Замена'];
 const TASK_STATUSES=['Новая','В работе','Выполнена','Отменена'];
@@ -659,20 +658,6 @@ function fmtShortYear(d){
  const x=new Date(d+'T00:00:00');
  return String(x.getDate()).padStart(2,'0')+'.'+String(x.getMonth()+1).padStart(2,'0')+'.'+String(x.getFullYear()).slice(-2);
 }
-function exitMobileType(type){
- if(type==='Выход в выходной/праздничный день')return'Выход в выходной день';
- if(type==='Выход на больничном')return'Выход на больничном';
- if(type==='Выход в отпуске')return'Выход в отпуске';
- return type;
-}
-function exitCountable(e){
- const st=effectiveEventStatus(e);
- return st==='Факт'||st==='Продолжается';
-}
-function exitDays(e){
- const d=Number(eventDisplayDays(e));
- return Number.isFinite(d)?d:0;
-}
 function dayWord(n){
  const v=Math.abs(n)%100,last=v%10;
  if(v>10&&v<20)return'дней';
@@ -680,87 +665,9 @@ function dayWord(n){
  if(last>=2&&last<=4)return'дня';
  return'дней';
 }
-function exitTypeShort(type){
- if(type==='Выход в выходной/праздничный день')return'Выходные';
- if(type==='Выход на больничном')return'На больничном';
- if(type==='Выход в отпуске')return'В отпуске';
- return type;
-}
-function renderExitsAnalytics(list){
- const actual=list.filter(exitCountable);
- const today=new Date(),year=today.getFullYear(),month=today.getMonth();
- const yearList=actual.filter(e=>new Date(e.start+'T00:00:00').getFullYear()===year);
- const monthList=yearList.filter(e=>new Date(e.start+'T00:00:00').getMonth()===month);
- const sum=x=>x.reduce((s,e)=>s+exitDays(e),0);
- const weekend=yearList.filter(e=>e.type==='Выход в выходной/праздничный день');
- const sickExit=yearList.filter(e=>e.type==='Выход на больничном');
- const leaveExit=yearList.filter(e=>e.type==='Выход в отпуске');
-
- document.getElementById('exitsSummary').innerHTML=[
-  ['За '+year+' год',sum(yearList)+' чел.-дн.'],
-  ['Текущий месяц',sum(monthList)+' чел.-дн.'],
-  ['Всего выходов',yearList.length+' вых.'],
-  ['В выходные',weekend.length+' вых.'],
-  ['На больничном',sickExit.length+' вых.'],
-  ['В отпуске',leaveExit.length+' вых.']
- ].map(([a,b])=>'<div class="card"><h3>'+esc(a)+'</h3><div class="metric">'+esc(b)+'</div></div>').join('');
-
- const byPerson={};
- yearList.forEach(e=>{
-  if(!byPerson[e.personId])byPerson[e.personId]={days:0,count:0};
-  byPerson[e.personId].days+=exitDays(e);byPerson[e.personId].count++;
- });
- const people=(db.people||[]).map(p=>{
-  const v=byPerson[p.id]||{days:0,count:0};
-  return '<div class="exit-person-row"><b>'+esc(p.short||p.full||'—')+'</b><span>'+v.count+' '+(v.count===1?'выход':v.count>=2&&v.count<=4?'выхода':'выходов')+'</span><span class="exit-person-days">'+v.days+' '+dayWord(v.days)+'</span></div>';
- }).join('');
- document.getElementById('exitsPeople').innerHTML='<div class="exit-people-title">По сотрудникам · '+year+'</div><div class="exit-people">'+people+'</div>';
-
- const monthMap=new Map();
- list.forEach(e=>{
-  if(!e.start)return;
-  const d=new Date(e.start+'T00:00:00');
-  if(Number.isNaN(d.getTime()))return;
-  const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-  if(!monthMap.has(key))monthMap.set(key,[]);
-  monthMap.get(key).push(e);
- });
- const keys=[...monthMap.keys()].sort().reverse();
- document.getElementById('exitsMonthly').innerHTML=keys.length?keys.map(key=>{
-   const arr=monthMap.get(key),parts=key.split('-'),y=Number(parts[0]),m=Number(parts[1])-1;
-   const actualMonth=arr.filter(exitCountable),days=sum(actualMonth);
-   const monthName=new Date(y,m,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
-   const counts={
-    weekend:actualMonth.filter(e=>e.type==='Выход в выходной/праздничный день').length,
-    sick:actualMonth.filter(e=>e.type==='Выход на больничном').length,
-    leave:actualMonth.filter(e=>e.type==='Выход в отпуске').length
-   };
-   const details=arr.slice().sort((a,b)=>(a.start||'').localeCompare(b.start||'')).map(e=>{
-    const cls=e.type==='Выход на больничном'?' exit-sick':e.type==='Выход в отпуске'?' exit-leave':'';
-    const same=!e.end||e.end===e.start,date=same?fmtShortYear(e.start):(fmtShortYear(e.start)+'–'+fmtShortYear(e.end));
-    const d=exitDays(e),planned=!exitCountable(e);
-    const comment=e.comment?'<div class="exit-comment">'+esc(e.comment)+'</div>':'';
-    return '<div class="exit-card'+cls+'"><div class="exit-name">'+esc(person(e.personId)?.short||'—')+'<span class="exit-date">'+esc(date)+'</span></div><div class="exit-type">'+esc(exitMobileType(e.type))+(planned?' · План':'')+'</div>'+comment+'<div class="exit-days">'+esc(d+' '+dayWord(d))+'</div></div>';
-   }).join('');
-   return '<div class="exit-history-month"><div class="exit-history-month-head"><b>'+esc(monthName.charAt(0).toUpperCase()+monthName.slice(1))+'</b><span>Итого: '+days+' '+dayWord(days)+'</span></div><div class="exit-month-breakdown"><span class="exit-mini">Выходные: '+counts.weekend+'</span><span class="exit-mini">На больничном: '+counts.sick+'</span><span class="exit-mini">В отпуске: '+counts.leave+'</span></div><div class="exit-detail-list">'+details+'</div></div>';
- }).join(''):'<div class="empty">Пока нет данных о переработке</div>';
-}
-function renderExitsView(list){
- renderExitsAnalytics(list);
- const desktop='<div class="desktop-exits">'+table(['Сотрудник','Тип','Начало','Окончание','Дни','Статус','Комментарий',''],eventRows(list))+'</div>';
- const mobile='<div class="mobile-exits">'+list.map(e=>{
-   const who=person(e.personId)?.short||'—';
-   const cls=e.type==='Выход на больничном'?' exit-sick':e.type==='Выход в отпуске'?' exit-leave':'';
-   const same=!e.end||e.end===e.start;
-   const date=same?fmtShortYear(e.start):(fmtShortYear(e.start)+'–'+fmtShortYear(e.end));
-   const d=eventDisplayDays(e),days=d===1?'1 день':(d>=2&&d<=4?d+' дня':d+' дней');
-   return '<div class="exit-card'+cls+'"><div class="exit-name">'+esc(who)+'</div><div class="exit-type">'+esc(exitMobileType(e.type))+'</div><div class="exit-date">'+esc(date)+'</div><div class="exit-days">'+esc(days)+'</div></div>';
- }).join('')+'</div>';
- return desktop+mobile;
-}
 function renderCategoryViews(){
- const cats={exits:['Выход в выходной/праздничный день','Выход на больничном','Выход в отпуске'],leave:['Основной отпуск','Летний отпуск','Отпуск ВБД','Дополнительный отпуск','Отпуск по семейным обстоятельствам'],duty:['Наряд'],trips:['Командировка'],sick:['Болен','Больна','Болезнь по уходу за ребёнком']};
- for(const [id,types] of Object.entries(cats)){const list=db.events.filter(e=>types.includes(e.type));document.getElementById(id+'Table').innerHTML=id==='exits'?renderExitsView(list):table(['Сотрудник','Тип','Начало','Окончание','Дни','Статус','Комментарий',''],eventRows(list))}
+ const cats={leave:['Основной отпуск','Летний отпуск','Отпуск ВБД','Дополнительный отпуск','Отпуск по семейным обстоятельствам'],duty:['Наряд'],trips:['Командировка'],sick:['Болен','Больна','Болезнь по уходу за ребёнком']};
+ for(const [id,types] of Object.entries(cats)){const list=db.events.filter(e=>types.includes(e.type));document.getElementById(id+'Table').innerHTML=table(['Сотрудник','Тип','Начало','Окончание','Дни','Статус','Комментарий',''],eventRows(list))}
  renderLeaveChart();renderDutyChart();renderTripChart();renderTimelineChart('sickChart',['Болен','Больна','Болезнь по уходу за ребёнком'],'sick');
 }
 function daysInMonth(y,m){return new Date(y,m+1,0).getDate()}
@@ -1166,7 +1073,7 @@ function rankHtml(types,bounds,suffix='дн.'){return rankRowsHtml(statRank(type
 function statsKpis(items){return items.map(([a,b])=>'<div class="card stats-kpi"><h3>'+esc(a)+'</h3><div class="metric">'+esc(b)+'</div></div>').join('')}
 function statsDetails(title,html){return '<details class="stats-more"><summary><span>'+esc(title)+'</span><span class="muted">Показать</span></summary><div class="stats-more-body">'+html+'</div></details>'}
 function renderStats(){
- const tabs=[['employees','Сотрудники'],['sick','Болезни'],['overtime','Переработка'],['trips','Командировки'],['leave','Отпуска'],['duty','Наряды']];
+ const tabs=[['employees','Сотрудники'],['sick','Болезни'],['trips','Командировки'],['leave','Отпуска'],['duty','Наряды']];
  document.getElementById('statsTabs').innerHTML=tabs.map(([id,name])=>'<button class="'+(statsTab===id?'active':'')+'" onclick="statsTab=\''+id+'\';renderStats()">'+name+'</button>').join('');
  const bounds=statsBounds(),grid=document.getElementById('statsGrid'),out=document.getElementById('statsTable');
  grid.innerHTML='';out.innerHTML='';
@@ -1199,17 +1106,6 @@ function renderStats(){
   const child=db.people.reduce((a,p)=>a+sumType(p.id,['Болезнь по уходу за ребёнком'],bounds),0);
   const now=db.people.filter(p=>{const x=peoplePresenceInfo(p);return x.label==='Болеет'||x.label==='По уходу за ребёнком'}).length;
   grid.innerHTML=statsKpis([['Всего',total+' дн.'],['Обычный',self+' дн.'],['По уходу',child+' дн.'],['Сейчас',String(now)]]);
-  out.innerHTML=statsDetails('Рейтинг по сотрудникам',rankRowsHtml(rows));
-  return;
- }
-
- if(statsTab==='overtime'){
-  const rows=statRank(overtime,bounds),total=rows.reduce((a,x)=>a+x.days,0);
-  const wk=db.people.reduce((a,p)=>a+sumType(p.id,['Выход в выходной/праздничный день'],bounds),0);
-  const special=db.people.reduce((a,p)=>a+sumType(p.id,['Выход на больничном','Выход в отпуске'],bounds),0);
-  const d=new Date(),mb={start:new Date(d.getFullYear(),d.getMonth(),1),end:new Date(d.getFullYear(),d.getMonth()+1,0),mode:'month'};
-  const month=db.people.reduce((a,p)=>a+sumType(p.id,overtime,mb),0);
-  grid.innerHTML=statsKpis([['Всего',total+' дн.'],['Выходные',wk+' дн.'],['Больнич./отпуск',special+' дн.'],['Этот месяц',month+' дн.']]);
   out.innerHTML=statsDetails('Рейтинг по сотрудникам',rankRowsHtml(rows));
   return;
  }
@@ -1432,10 +1328,10 @@ setInterval(refreshCurrentDay,30000);
 window.addEventListener('focus',refreshCurrentDay);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCurrentDay()});
 </script>
-<script src="event-draft.js?v=1.11.56"></script>
-<script src="meeting-actions.js?v=1.11.56"></script>
-<script src="event-card.js?v=1.11.56"></script>
-<script src="collaboration.js?v=1.11.56"></script>
+<script src="event-draft.js?v=1.11.57"></script>
+<script src="meeting-actions.js?v=1.11.57"></script>
+<script src="event-card.js?v=1.11.57"></script>
+<script src="collaboration.js?v=1.11.57"></script>
 </body>
 </html>
 
