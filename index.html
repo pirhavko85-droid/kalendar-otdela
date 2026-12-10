@@ -338,6 +338,8 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 .leave-carry-month{border-color:#a8bfd7}.leave-carry-month .leave-visual-month-head{background:#eaf2fb}.leave-carry-note{font-size:10px;line-height:1.4;color:#455d74;margin-top:6px}
 .leave-account{background:white;border:1px solid #dce2e8;border-radius:12px;padding:10px 12px;margin:8px 0}.leave-account-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.leave-account-metrics{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}.leave-account-metrics span{padding:2px 5px;border-radius:4px}.leave-account p{font-size:13px;margin:6px 0}.leave-account-warning{color:#a52828}.leave-account summary{font-size:13px;cursor:pointer;margin-top:7px}.leave-plan{outline:none;background-image:none}.leave-account details p{border-top:1px solid #edf0f3;padding-top:5px}#leaveInputFields{border:1px solid #dce2e8;border-radius:8px}#leaveInputFields label{display:inline-block;margin:5px}#leaveInputFields input{max-width:150px}#leaveInputFields p{font-size:12px}.sick-person-row{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:36px;padding:5px 7px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:10.5px}.sick-person-row b{white-space:nowrap}.sick-person-periods{color:var(--muted);overflow-x:auto;white-space:nowrap;line-height:1.5}@media(max-width:520px){.sick-person-row{grid-template-columns:82px minmax(0,1fr) auto;gap:5px;font-size:10px;padding:5px 6px}}
 .sick-person-card{border:1px solid var(--line);border-radius:9px;padding:7px;background:#fff;font-size:11px}.sick-person-name{display:block;margin-bottom:5px}.sick-person-card .sick-person-periods{overflow:visible;white-space:normal;display:grid;gap:3px}.sick-period{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 7px;border:1px solid;border-radius:6px;line-height:1.35}.sick-period b{white-space:nowrap}.sick-person-total{display:flex;justify-content:flex-end;gap:12px;padding:5px 7px 0;color:var(--text)}.sick-period.sick-self-card{border-color:#efb1b1}.sick-period.sick-child-card{border-color:#9fc2f0}
+.sick-person-card{padding:5px 7px}.sick-person-name{margin-bottom:3px}.sick-person-card .sick-person-periods{gap:2px}.sick-period{padding:3px 6px;line-height:1.2}.sick-person-total{padding-top:3px}
+#sickEntry .modal-box{width:min(540px,94vw);padding:18px}#sickEntry form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#sickEntry .full{grid-column:1/-1}#sickEntry label{display:grid;gap:6px;min-width:0;font-size:14px}#sickEntry input,#sickEntry select,#sickEntry textarea{width:100%;min-width:0;min-height:44px;padding:8px;font-size:16px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box}#sickEntry form button{min-height:44px;padding:10px;font-size:15px;border:0;border-radius:8px}#sickEntry p{font-size:12px;line-height:1.4}#sickEntry .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}#sickEntry .modal-head button{font-size:24px;padding:5px 10px}@media(max-width:520px){#sickEntry form{grid-template-columns:1fr;gap:10px}}
 </style>
 <style>.form-grid label[hidden]{display:none!important}</style>
 <style>
@@ -350,7 +352,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 </style>
 </head>
 <body>
-<header><h1>Календарь отдела</h1><span class="badge">Снимок Google Sheets • v1.11.59</span></header>
+<header><h1>Календарь отдела</h1><span class="badge">Снимок Google Sheets • v1.11.60</span></header>
 <div class="layout">
 <nav id="nav">
 <button data-page="data">Импорт / экспорт</button>
@@ -383,7 +385,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 <section id="trips" class="section"><h2>Командировки</h2><div id="tripsChart"></div>
 <details class="trip-list-toggle"><summary><span>Графическая визуализация командировок</span><span class="muted">Показать</span></summary><label class="trip-year">Год <select id="tripVisualYear"><option>2026</option><option>2027</option></select></label><p class="trip-visual-note">Командировки без даты окончания показаны до сегодняшнего дня.</p><div id="tripCompactList"></div></details>
 <div id="tripsTable" style="display:none"></div></section>
-<section id="sick" class="section"><h2>Больничные</h2><div class="legend"><span><i style="background:#f4b7b7"></i>Болеет</span><span><i style="background:#b9d7ff"></i>Болезнь по уходу за ребёнком</span></div><div id="sickChart"></div><details class="sick-list-toggle"><summary><span>История больничных</span><span class="muted">Показать</span></summary><div id="sickCompactList"></div></details><details class="leave-visual-toggle"><summary><span>Графическая визуализация больничных</span><span class="disclosure-action">Показать</span></summary><label class="trip-year">Год <select id="sickVisualYear"><option>2026</option><option>2027</option></select></label><div id="sickVisualHistory"></div></details><div id="sickTable" style="display:none"></div></section>
+<section id="sick" class="section"><div class="events-head"><h2>Больничные</h2><button class="primary" id="addSick">+ Больничный</button></div><div class="legend"><span><i style="background:#f4b7b7"></i>Болеет</span><span><i style="background:#b9d7ff"></i>Болезнь по уходу за ребёнком</span></div><div id="sickChart"></div><details class="sick-list-toggle"><summary><span>История больничных</span><span class="muted">Показать</span></summary><div id="sickCompactList"></div></details><details class="leave-visual-toggle"><summary><span>Графическая визуализация больничных</span><span class="disclosure-action">Показать</span></summary><label class="trip-year">Год <select id="sickVisualYear"><option>2026</option><option>2027</option></select></label><div id="sickVisualHistory"></div></details><div id="sickTable" style="display:none"></div></section>
 <section id="birthdays" class="section"><h2>Дни рождения</h2><div id="birthdaysGrid" class="birthday-grid"></div></section>
 <section id="tasks" class="section"><div class="tasks-head"><div><h2>Задачи</h2><p>Текущие задачи отдела</p></div><button class="primary tasks-add" onclick="openTaskModal()">+ Задача</button></div><details class="tasks-filters"><summary><span>Фильтры и поиск</span><span class="muted">Показать</span></summary><div class="tasks-filter-grid"><select id="taskControlFilter" aria-label="Фильтр по контролю"><option value="">Все задачи по контролю</option><option value="true">На контроле</option><option value="false">Не на контроле</option></select><select id="taskEmployeeFilter"><option value="">Все исполнители</option></select><select id="taskStatusFilter"><option value="">Все статусы</option></select><select id="taskPriorityFilter"><option value="">Все приоритеты</option></select><input id="taskSearch" placeholder="Поиск"></div></details><div id="tasksTable"></div></section>
 <section id="stats" class="section"><div class="stats-head"><h2>Статистика</h2><select id="statsPeriod" class="stats-period"><option value="month">Месяц</option><option value="quarter">Квартал</option><option value="year" selected>Год</option><option value="all">Всё время</option></select></div><div id="statsTabs" class="stats-tabs"></div><div id="statsGrid" class="grid stats-kpi-grid"></div><div id="statsTable" class="stats-detail"></div></section>
@@ -404,7 +406,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 <script src="leave-accounting.js"></script>
 <script src="leave-extension.js"></script>
 <script>
-const APP_VERSION='1.11.59';
+const APP_VERSION='1.11.60';
 const EVENT_TYPES=['Наряд','Выход в выходной/праздничный день','Выход на больничном','Выход в отпуске','Командировка','Болен','Больна','Болезнь по уходу за ребёнком','Отгул','Основной отпуск','Летний отпуск','Отпуск ВБД','Дополнительный отпуск','Отпуск по семейным обстоятельствам','Зачёт по ФП','Другое'];
 const EVENT_STATUSES=['План','Факт','Продолжается','Замена'];
 const TASK_STATUSES=['Новая','В работе','Выполнена','Отменена'];
@@ -1334,10 +1336,10 @@ setInterval(refreshCurrentDay,30000);
 window.addEventListener('focus',refreshCurrentDay);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCurrentDay()});
 </script>
-<script src="event-draft.js?v=1.11.59"></script>
-<script src="meeting-actions.js?v=1.11.59"></script>
-<script src="event-card.js?v=1.11.59"></script>
-<script src="collaboration.js?v=1.11.59"></script>
+<script src="event-draft.js?v=1.11.60"></script>
+<script src="meeting-actions.js?v=1.11.60"></script>
+<script src="event-card.js?v=1.11.60"></script>
+<script src="collaboration.js?v=1.11.60"></script>
 </body>
 </html>
 

@@ -58,3 +58,7 @@ test('native meeting requests cannot mutate other collections or leave records',
 test('already applied cancellation accepts a new request without overwriting later comments',()=>{
  const s=backend(),rows=add(s,'ПРВ'),operations=M.cancel(rows,'ПРВ');assert.match(s.post({action:'cancel',requestId:uuid(),operations}).title,/Мероприятие удалено/);s.grid[1][9]='Последующая пометка';const count=s.writes();assert.match(s.post({action:'cancel',requestId:uuid(),operations}).title,/Мероприятие удалено/);assert.equal(s.writes(),count);assert.equal(s.grid[1][9],'Последующая пометка');
 });
+
+test('sick leave can be written by each department author with inclusive dates and idempotent retry',()=>{
+ for(const author of ids){const s=backend();const after=M.record({personId:author,type:'Болен',start:'2026-12-08',end:'2026-12-12',days:'5',status:'Факт',comment:'Больничный',basis:'',linkedEvent:''});const request={action:'edit',label:'Больничный',requestId:uuid(),operations:[{collection:'events',id:'SICK-'+uuid(),before:null,after,author}]};assert.match(s.post(request).title,/Изменения сохранены/);assert.equal(s.events()[0].days,'5');assert.equal(s.events()[0].personId,author);assert.equal(M.isPublished(request,s.events()),true);const count=s.writes();assert.match(s.post(request).title,/Изменения сохранены/);assert.equal(s.writes(),count)}
+});

@@ -13,6 +13,24 @@
  <details id="cardCopy"><summary>Передать карточку через чат</summary><button type="button" id="cardCopyButton">Подготовить текст для чата</button><label id="cardCopyBox" hidden>Текст для чата<textarea id="cardCopyText" rows="6" readonly></textarea></label></details></div>`;
  document.body.append(modal);const $=id=>document.getElementById(id);let pending=null,lastPayload='',requestId='',editingId=null,editingBaseline=[],editingAutoNote=false;
  const notice=document.createElement('p');notice.id='eventSaveNotice';notice.className='card';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.hidden=true;document.getElementById('eventsTable').before(notice);
+ const sickNotice=document.createElement('p');sickNotice.className='card';sickNotice.hidden=true;sickNotice.setAttribute('role','status');document.getElementById('sickChart').before(sickNotice);
+ const sickModal=document.createElement('div');sickModal.id='sickEntry';sickModal.className='modal';sickModal.setAttribute('role','dialog');sickModal.setAttribute('aria-label','Новый больничный');sickModal.setAttribute('aria-modal','true');
+ sickModal.innerHTML='<div class="modal-box"><div class="modal-head"><h3>Новый больничный</h3><button type="button" id="sickClose" aria-label="Закрыть больничный">×</button></div><form id="sickForm" class="form-grid"><label class="full">Сотрудник<select id="sickPerson" required></select></label><label>С какого числа<input type="date" id="sickStart" required></label><label>По какое включительно<input type="date" id="sickEnd" required></label><label class="full">Вид<select id="sickKind"><option value="Болен">Обычный больничный</option><option value="Болезнь по уходу за ребёнком">По уходу за ребёнком</option></select></label><label class="full">Кто внёс<select id="sickAuthor" required></select></label><label class="full">Комментарий (необязательно)<textarea id="sickNote" maxlength="1000" rows="2"></textarea></label><p class="full muted" id="sickDays"></p><button class="primary full" type="submit">Добавить в общий календарь</button></form><p id="sickStatus" role="status"></p><p class="muted">Откроется подтверждение Google-таблицы. Затем нажмите «Вернуться в календарь отдела»; обновление опубликуется автоматически.</p></div>';
+ document.body.append(sickModal);let sickPayload='',sickRequest=null;
+ $('addSick').onclick=()=>{const options='<option value="">Выберите сотрудника</option>'+db.people.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.short||p.full)+'</option>').join('');$('sickForm').reset();$('sickPerson').innerHTML=options;$('sickAuthor').innerHTML=options;$('sickAuthor').value=localStorage.getItem('departmentEventAuthorV1')||localStorage.getItem('departmentEditorV1')||'';$('sickStart').value=EventDraft.moscowToday();$('sickEnd').value=EventDraft.moscowToday();$('sickStatus').textContent='';sickPayload='';sickRequest=null;updateSickDays();sickModal.classList.add('open')};
+ $('sickClose').onclick=()=>sickModal.classList.remove('open');sickModal.addEventListener('click',e=>{if(e.target===sickModal)sickModal.classList.remove('open')});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')sickModal.classList.remove('open')});
+ function updateSickDays(){const days=Math.round((Date.parse($('sickEnd').value)-Date.parse($('sickStart').value))/86400000)+1;$('sickDays').textContent=days>0?'Календарных дней: '+days:'Окончание не может быть раньше начала';return days}
+ $('sickStart').onchange=updateSickDays;$('sickEnd').onchange=updateSickDays;
+ $('sickForm').onsubmit=e=>{
+  e.preventDefault();const count=updateSickDays(),id=$('sickPerson').value,author=$('sickAuthor').value,start=$('sickStart').value,end=$('sickEnd').value;
+  if(!(count>0)||!db.people.some(p=>p.id===id)||!db.people.some(p=>p.id===author)){$('sickStatus').textContent='Выберите сотрудника, автора и корректные даты.';return}
+  const type=$('sickKind').value==='Болезнь по уходу за ребёнком'?'Болезнь по уходу за ребёнком':'Болен';
+  if(db.events.some(x=>x.personId===id&&(['Болен','Больна'].includes(type)?['Болен','Больна'].includes(x.type):x.type===type)&&x.start===start&&x.end===end&&x.status!=='Отменена')){$('sickStatus').textContent='Такой больничный уже есть в общей истории.';return}
+  const note=$('sickNote').value.trim();const payload=JSON.stringify({id,author,start,end,type,note});if(payload!==sickPayload){sickPayload=payload;const requestId=crypto.randomUUID();sickRequest={action:'edit',requestId,label:'Больничный: '+(person(id)?.short||id)+' · '+start+'–'+end,operations:[{collection:'events',id:'SICK-'+requestId,before:null,author,after:MeetingActions.record({personId:id,type,start,end,days:String(count),status:'Факт',basis:'',comment:'Больничный '+start+'–'+end+' включительно. Указал автор: '+(person(author)?.short||author)+(note?'. '+note:''),linkedEvent:''})}]}}
+  try{localStorage.setItem('departmentEventAuthorV1',author)}catch(_){}
+  $('sickStatus').textContent=sendRequest(sickRequest)?'Открывается подтверждение записи в общей таблице…':'Не удалось отправить. Проверьте доступность хранилища браузера.';
+ };
  const status=(t,showOutside=false)=>{$('cardStatus').textContent=t;if(showOutside){notice.textContent=t;notice.hidden=false}if(modal.classList.contains('open'))$('cardStatus').scrollIntoView({block:'nearest'})};
  const retry=document.createElement('button');retry.id='eventRetrySync';retry.type='button';retry.textContent='Повторить проверку';retry.hidden=true;notice.after(retry);retry.onclick=()=>window.retryDepartmentSync?.();
  const accept=document.createElement('button');accept.id='eventAcceptShared';accept.type='button';accept.textContent='Принять общую версию';accept.hidden=true;retry.after(accept);accept.onclick=()=>window.acceptDepartmentVersion?.();
@@ -110,6 +128,7 @@
   const confirmed=drafts.filter(d=>d.confirmedAt),unconfirmed=drafts.length-confirmed.length;
   notice.textContent=(confirmed.length?'Сохранено в Google-таблице: '+confirmed.length+'. Ожидается обновление общего календаря. ':'')+(unconfirmed?'Ожидают подтверждения: '+unconfirmed+'. Проверьте отправку в карточке. ':'')+(confirmed.some(d=>d.publicationPhase!=='queued')?'Немедленная публикация не запустилась; запись сохранена, ожидаем плановую синхронизацию. ':'')+'Повторно создавать мероприятие не нужно. Обновление проверяется автоматически.';
   notice.hidden=false;retry.hidden=false;retry.textContent='Проверить обновление';accept.hidden=true;
+  sickNotice.textContent=notice.textContent;sickNotice.hidden=false;
  }
  function renderUnconfirmedDrafts(){
   draftsPanel.replaceChildren();let drafts=[];try{drafts=JSON.parse(localStorage.getItem('departmentUnconfirmedEventsV1')||'[]')}catch(_){}draftsPanel.hidden=!drafts.length;
@@ -140,7 +159,7 @@
   const rows=e.detail?.events;if(!Array.isArray(rows))return;
   const published=d=>MeetingActions.isPublished(d,rows);
   if(pending&&published(pending)){localStorage.removeItem('departmentPendingEventV1');disconnectPending();status('Запись уже опубликована в общем календаре. Можно создать новое мероприятие.',true)}
-  try{const drafts=deliveryDrafts(),remaining=drafts.filter(d=>!published(d));localStorage.setItem('departmentUnconfirmedEventsV1',JSON.stringify(remaining));renderUnconfirmedDrafts();if(drafts.length&&!remaining.length){notice.textContent='Изменения опубликованы в общем календаре. Все отправки подтверждены.';notice.hidden=false;retry.hidden=true;accept.hidden=true}}catch(_){}
+  try{const drafts=deliveryDrafts(),remaining=drafts.filter(d=>!published(d));localStorage.setItem('departmentUnconfirmedEventsV1',JSON.stringify(remaining));renderUnconfirmedDrafts();if(drafts.length&&!remaining.length){notice.textContent='Изменения опубликованы в общем календаре. Все отправки подтверждены.';notice.hidden=false;sickNotice.textContent=notice.textContent;sickNotice.hidden=false;retry.hidden=true;accept.hidden=true}}catch(_){}
  });
  $('cardForm').onsubmit=e=>{
   e.preventDefault();if(!endpoint||pending)return;

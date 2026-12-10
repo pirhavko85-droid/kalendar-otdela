@@ -119,7 +119,7 @@ test('unconfirmed native submission survives reload and only full published rost
 });
 test('native form preserves a draft before network and keeps new cards usable after pageshow',()=>{
  const s=setup();vm.runInContext(fs.readFileSync('event-card.js','utf8'),s.c);s.c.window.openEventCard();
- for(const [key,value] of Object.entries({cardTitle:'Новая',cardDate:'2026-11-18',cardTime:'10:00',cardAuthor:'P'}))s.elements.get(key).value=value;
+ for(const [key,value] of Object.entries({cardTitle:'Новая',cardDate:'2026-11-18',cardTime:'10:00',cardAuthor:'P'}))s.c.document.getElementById(key).value=value;
  s.elements.get('cardForm').onsubmit({preventDefault(){}});assert.equal(s.posts.length,1);assert.equal(JSON.parse(s.storage.get('departmentUnconfirmedEventsV1'))[0].requestId,s.posts[0].payload.requestId);
  s.elements.get('cardTitle').disabled=true;s.windowListeners.pageshow();assert.equal(s.elements.get('cardTitle').disabled,false);s.c.window.openEventCard();assert.equal(s.elements.get('cardTitle').value,'');assert.equal(s.elements.get('cardSubmit').disabled,false);
 });
@@ -145,4 +145,13 @@ test('unconfigured publication is disclosed and malformed receipts do not acknow
  const M=require('../meeting-actions.js'),request={requestId:'aaaaaaaa-1111-4111-8111-111111111111',event:{title:'x'}};
  assert.equal(M.confirmReceipt([request],'#savedRequest=bad&publication=queued',1)[0].confirmedAt,undefined);
  const s=setup({departmentUnconfirmedEventsV1:JSON.stringify([request])});s.c.window.location={hash:'#savedRequest='+request.requestId+'&publication=failed',pathname:'/',search:''};vm.runInContext(fs.readFileSync('event-card.js','utf8'),s.c);assert.match(s.created.find(e=>e.id==='eventSaveNotice').textContent,/не запустилась/);assert.equal(s.posts.length,0);
+});
+
+test('sick card sends inclusive days through confirmed native POST without local-only edits',()=>{
+ const s=setup();vm.runInContext(fs.readFileSync('event-card.js','utf8'),s.c);
+ for(const [key,value] of Object.entries({sickPerson:'P',sickAuthor:'P',sickStart:'2026-12-08',sickEnd:'2026-12-12',sickKind:'Болен'}))s.c.document.getElementById(key).value=value;
+ const before=JSON.stringify(s.c.db);s.elements.get('sickForm').onsubmit({preventDefault(){}});
+ assert.equal(s.posts.length,1);const request=s.posts[0].payload;assert.equal(request.action,'edit');assert.equal(request.operations[0].after.days,'5');assert.equal(request.operations[0].after.type,'Болен');assert.equal(request.operations[0].before,null);assert.equal(JSON.stringify(s.c.db),before);
+ s.elements.get('sickForm').onsubmit({preventDefault(){}});assert.equal(s.posts[1].payload.requestId,request.requestId);assert.equal(s.posts[1].payload.operations[0].id,request.operations[0].id);
+ s.elements.get('sickEnd').value='2026-12-07';s.elements.get('sickForm').onsubmit({preventDefault(){}});assert.equal(s.posts.length,2);assert.match(s.elements.get('sickStatus').textContent,/корректные даты/);
 });
