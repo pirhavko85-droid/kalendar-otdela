@@ -337,6 +337,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 
 .leave-carry-month{border-color:#a8bfd7}.leave-carry-month .leave-visual-month-head{background:#eaf2fb}.leave-carry-note{font-size:10px;line-height:1.4;color:#455d74;margin-top:6px}
 .leave-account{background:white;border:1px solid #dce2e8;border-radius:12px;padding:10px 12px;margin:8px 0}.leave-account-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.leave-account-metrics{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}.leave-account-metrics span{padding:2px 5px;border-radius:4px}.leave-account p{font-size:13px;margin:6px 0}.leave-account-warning{color:#a52828}.leave-account summary{font-size:13px;cursor:pointer;margin-top:7px}.leave-plan{outline:none;background-image:none}.leave-account details p{border-top:1px solid #edf0f3;padding-top:5px}#leaveInputFields{border:1px solid #dce2e8;border-radius:8px}#leaveInputFields label{display:inline-block;margin:5px}#leaveInputFields input{max-width:150px}#leaveInputFields p{font-size:12px}.sick-person-row{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:36px;padding:5px 7px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:10.5px}.sick-person-row b{white-space:nowrap}.sick-person-periods{color:var(--muted);overflow-x:auto;white-space:nowrap;line-height:1.5}@media(max-width:520px){.sick-person-row{grid-template-columns:82px minmax(0,1fr) auto;gap:5px;font-size:10px;padding:5px 6px}}
+.sick-person-card{border:1px solid var(--line);border-radius:9px;padding:7px;background:#fff;font-size:11px}.sick-person-name{display:block;margin-bottom:5px}.sick-person-card .sick-person-periods{overflow:visible;white-space:normal;display:grid;gap:3px}.sick-period{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 7px;border:1px solid;border-radius:6px;line-height:1.35}.sick-period b{white-space:nowrap}.sick-person-total{display:flex;justify-content:flex-end;gap:12px;padding:5px 7px 0;color:var(--text)}.sick-period.sick-self-card{border-color:#efb1b1}.sick-period.sick-child-card{border-color:#9fc2f0}
 </style>
 <style>.form-grid label[hidden]{display:none!important}</style>
 <style>
@@ -349,7 +350,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 </style>
 </head>
 <body>
-<header><h1>Календарь отдела</h1><span class="badge">Снимок Google Sheets • v1.11.58</span></header>
+<header><h1>Календарь отдела</h1><span class="badge">Снимок Google Sheets • v1.11.59</span></header>
 <div class="layout">
 <nav id="nav">
 <button data-page="data">Импорт / экспорт</button>
@@ -403,7 +404,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 <script src="leave-accounting.js"></script>
 <script src="leave-extension.js"></script>
 <script>
-const APP_VERSION='1.11.58';
+const APP_VERSION='1.11.59';
 const EVENT_TYPES=['Наряд','Выход в выходной/праздничный день','Выход на больничном','Выход в отпуске','Командировка','Болен','Больна','Болезнь по уходу за ребёнком','Отгул','Основной отпуск','Летний отпуск','Отпуск ВБД','Дополнительный отпуск','Отпуск по семейным обстоятельствам','Зачёт по ФП','Другое'];
 const EVENT_STATUSES=['План','Факт','Продолжается','Замена'];
 const TASK_STATUSES=['Новая','В работе','Выполнена','Отменена'];
@@ -901,14 +902,18 @@ function renderSickCompactList(){
  if(!list.length){target.innerHTML='<div class="empty">Пока нет данных о больничных</div>';return}
  const groups=new Map();
  for(const e of list){if(e.status==='Отменена')continue;if(!groups.has(e.personId))groups.set(e.personId,[]);groups.get(e.personId).push(e)}
- target.innerHTML=[...groups].map(([id,events])=>{
-  const who=person(id)?.short||'—',dates=new Set();
-  const periods=events.map(e=>{
-   const end=effectiveEventStatus(e)==='Продолжается'?todayISO():(e.end||e.start);
-   for(let d=e.start;d&&d<=end;d=LeaveAccounting.shift(d,1))dates.add(d);
-   return fmtShortYear(e.start)+'–'+(effectiveEventStatus(e)==='Продолжается'?'по наст. вр.':fmtShortYear(end))+(isChildCareSick(e)?' (уход)':'');
+ const people=[...groups].map(([id,events])=>{
+  const dates=new Set();
+  const periods=events.slice().sort((a,b)=>a.start.localeCompare(b.start)).map(e=>{
+   const end=effectiveEventStatus(e)==='Продолжается'?todayISO():(e.end||e.start);let count=0;
+   for(let d=e.start;d&&d<=end;d=LeaveAccounting.shift(d,1)){dates.add(d);count++}
+   return {e,end,count};
   });
-  return '<div class="sick-person-row"><b>'+esc(who)+'</b><span class="sick-person-periods" title="'+esc(periods.join('; '))+'">'+esc(periods.join(' · '))+'</span><span class="sick-compact-days">'+dates.size+' '+dayWord(dates.size)+'</span></div>';
+  return {id,periods,total:dates.size};
+ }).sort((a,b)=>b.total-a.total||String(person(a.id)?.short||a.id).localeCompare(String(person(b.id)?.short||b.id),'ru'));
+ target.innerHTML=people.map(({id,periods,total})=>{
+  const rows=periods.map(({e,end,count})=>'<div class="sick-period '+(isChildCareSick(e)?'sick-child-card':'sick-self-card')+'"><span>'+esc(fmtShortYear(e.start)+'–'+(effectiveEventStatus(e)==='Продолжается'?'по наст. вр.':fmtShortYear(end)))+(isChildCareSick(e)?' · уход за ребёнком':'')+'</span><b>'+count+' '+dayWord(count)+'</b></div>').join('');
+  return '<div class="sick-person-card"><b class="sick-person-name">'+esc(person(id)?.short||'—')+'</b><div class="sick-person-periods">'+rows+'</div><div class="sick-person-total">Итого <b>'+total+' '+dayWord(total)+'</b></div></div>';
  }).join('');
 }
 function renderTimelineChart(target,types,kind){
@@ -1329,10 +1334,10 @@ setInterval(refreshCurrentDay,30000);
 window.addEventListener('focus',refreshCurrentDay);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCurrentDay()});
 </script>
-<script src="event-draft.js?v=1.11.58"></script>
-<script src="meeting-actions.js?v=1.11.58"></script>
-<script src="event-card.js?v=1.11.58"></script>
-<script src="collaboration.js?v=1.11.58"></script>
+<script src="event-draft.js?v=1.11.59"></script>
+<script src="meeting-actions.js?v=1.11.59"></script>
+<script src="event-card.js?v=1.11.59"></script>
+<script src="collaboration.js?v=1.11.59"></script>
 </body>
 </html>
 
