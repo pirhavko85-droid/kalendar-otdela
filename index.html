@@ -336,7 +336,8 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 .leave-remaining-body{padding:10px}.leave-remaining-note{font-size:12px;color:var(--muted);line-height:1.4;margin:0 0 10px}.leave-remaining-summary{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.leave-remaining-row{border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px 10px;margin:6px 0;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}.leave-remaining-name{font-size:13px;flex:1;white-space:nowrap}.leave-remaining-total{font-size:14px;font-weight:800;white-space:nowrap;order:3}.leave-remaining-parts{display:flex;flex-wrap:nowrap;gap:5px;order:1;white-space:nowrap}.leave-balance-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid #e9cc72;background:#fff0b3;border-radius:7px;padding:4px 7px;font-size:11px;font-weight:600}.leave-balance-chip.vbd{background:#f7bbbb;border-color:#db8585;color:#7f2020}.leave-balance-chip.done{background:#e2f4e8;border-color:#a8d3b4;color:#24643a}.leave-balance-chip.other{background:#e5efff;border-color:#b7cdeb;color:#264c7a}.leave-remaining-taken{font-size:10px;color:var(--muted);white-space:nowrap;order:2}@media(max-width:600px){.leave-remaining-body{padding:7px}.leave-remaining-row{padding:7px;gap:5px;margin:4px 0}.leave-remaining-name{font-size:11px}.leave-remaining-total{font-size:12px}.leave-remaining-parts{gap:3px}.leave-remaining-row .leave-balance-chip{font-size:10px;padding:3px 4px}.leave-remaining-taken{font-size:9px}}
 
 .leave-carry-month{border-color:#a8bfd7}.leave-carry-month .leave-visual-month-head{background:#eaf2fb}.leave-carry-note{font-size:10px;line-height:1.4;color:#455d74;margin-top:6px}
-.leave-account{background:white;border:1px solid #dce2e8;border-radius:12px;padding:10px 12px;margin:8px 0}.leave-account-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.leave-account-metrics{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}.leave-account-metrics span{padding:2px 5px;border-radius:4px}.leave-account p{font-size:13px;margin:6px 0}.leave-account-warning{color:#a52828}.leave-account summary{font-size:13px;cursor:pointer;margin-top:7px}.leave-plan{outline:none;background-image:none}.leave-account details p{border-top:1px solid #edf0f3;padding-top:5px}#leaveInputFields{border:1px solid #dce2e8;border-radius:8px}#leaveInputFields label{display:inline-block;margin:5px}#leaveInputFields input{max-width:150px}#leaveInputFields p{font-size:12px}</style>
+.leave-account{background:white;border:1px solid #dce2e8;border-radius:12px;padding:10px 12px;margin:8px 0}.leave-account-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.leave-account-metrics{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-top:6px}.leave-account-metrics span{padding:2px 5px;border-radius:4px}.leave-account p{font-size:13px;margin:6px 0}.leave-account-warning{color:#a52828}.leave-account summary{font-size:13px;cursor:pointer;margin-top:7px}.leave-plan{outline:none;background-image:none}.leave-account details p{border-top:1px solid #edf0f3;padding-top:5px}#leaveInputFields{border:1px solid #dce2e8;border-radius:8px}#leaveInputFields label{display:inline-block;margin:5px}#leaveInputFields input{max-width:150px}#leaveInputFields p{font-size:12px}.sick-person-row{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:36px;padding:5px 7px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:10.5px}.sick-person-row b{white-space:nowrap}.sick-person-periods{color:var(--muted);overflow-x:auto;white-space:nowrap;line-height:1.5}@media(max-width:520px){.sick-person-row{grid-template-columns:82px minmax(0,1fr) auto;gap:5px;font-size:10px;padding:5px 6px}}
+</style>
 <style>.form-grid label[hidden]{display:none!important}</style>
 <style>
 .leave-visual-cell.leave-extension,.leave-overlap-cell.leave-extension{background:#438ff0!important;border:1px solid #1b65c2!important;outline:none!important}
@@ -348,7 +349,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 </style>
 </head>
 <body>
-<header><h1>Календарь отдела</h1><span class="badge">Снимок Google Sheets • v1.11.57</span></header>
+<header><h1>Календарь отдела</h1><span class="badge">Снимок Google Sheets • v1.11.58</span></header>
 <div class="layout">
 <nav id="nav">
 <button data-page="data">Импорт / экспорт</button>
@@ -402,7 +403,7 @@ html,body{max-width:100%;overflow-x:hidden}.layout{grid-template-columns:220px m
 <script src="leave-accounting.js"></script>
 <script src="leave-extension.js"></script>
 <script>
-const APP_VERSION='1.11.57';
+const APP_VERSION='1.11.58';
 const EVENT_TYPES=['Наряд','Выход в выходной/праздничный день','Выход на больничном','Выход в отпуске','Командировка','Болен','Больна','Болезнь по уходу за ребёнком','Отгул','Основной отпуск','Летний отпуск','Отпуск ВБД','Дополнительный отпуск','Отпуск по семейным обстоятельствам','Зачёт по ФП','Другое'];
 const EVENT_STATUSES=['План','Факт','Продолжается','Замена'];
 const TASK_STATUSES=['Новая','В работе','Выполнена','Отменена'];
@@ -898,16 +899,16 @@ function renderSickCompactList(){
  const target=document.getElementById('sickCompactList');
  if(!target)return;
  if(!list.length){target.innerHTML='<div class="empty">Пока нет данных о больничных</div>';return}
- target.innerHTML=list.map(e=>{
-  const who=person(e.personId)?.short||'—';
-  const child=isChildCareSick(e);
-  const label=child?'По уходу за ребёнком':'Болеет';
-  const st=effectiveEventStatus(e);
-  const end=st==='Продолжается'?'по настоящее время':fmtShortYear(e.end||e.start);
-  const dates=fmtShortYear(e.start)+(e.end||st==='Продолжается'?'–'+end:'');
-  const d=eventDisplayDays(e),days=(d!==''&&d!=null)?d+' '+dayWord(Number(d)):'—';
-  const comment=e.comment?'<span class="sick-compact-comment">'+esc(e.comment)+'</span>':'';
-  return '<div class="sick-compact-card '+(child?'sick-child-card':'sick-self-card')+'"><b>'+esc(who)+'</b><span class="sick-compact-type">'+esc(label)+'</span><span class="sick-compact-dates">'+esc(dates)+'</span><span class="sick-compact-days">'+esc(days)+'</span>'+comment+'</div>';
+ const groups=new Map();
+ for(const e of list){if(e.status==='Отменена')continue;if(!groups.has(e.personId))groups.set(e.personId,[]);groups.get(e.personId).push(e)}
+ target.innerHTML=[...groups].map(([id,events])=>{
+  const who=person(id)?.short||'—',dates=new Set();
+  const periods=events.map(e=>{
+   const end=effectiveEventStatus(e)==='Продолжается'?todayISO():(e.end||e.start);
+   for(let d=e.start;d&&d<=end;d=LeaveAccounting.shift(d,1))dates.add(d);
+   return fmtShortYear(e.start)+'–'+(effectiveEventStatus(e)==='Продолжается'?'по наст. вр.':fmtShortYear(end))+(isChildCareSick(e)?' (уход)':'');
+  });
+  return '<div class="sick-person-row"><b>'+esc(who)+'</b><span class="sick-person-periods" title="'+esc(periods.join('; '))+'">'+esc(periods.join(' · '))+'</span><span class="sick-compact-days">'+dates.size+' '+dayWord(dates.size)+'</span></div>';
  }).join('');
 }
 function renderTimelineChart(target,types,kind){
@@ -1328,10 +1329,10 @@ setInterval(refreshCurrentDay,30000);
 window.addEventListener('focus',refreshCurrentDay);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCurrentDay()});
 </script>
-<script src="event-draft.js?v=1.11.57"></script>
-<script src="meeting-actions.js?v=1.11.57"></script>
-<script src="event-card.js?v=1.11.57"></script>
-<script src="collaboration.js?v=1.11.57"></script>
+<script src="event-draft.js?v=1.11.58"></script>
+<script src="meeting-actions.js?v=1.11.58"></script>
+<script src="event-card.js?v=1.11.58"></script>
+<script src="collaboration.js?v=1.11.58"></script>
 </body>
 </html>
 
